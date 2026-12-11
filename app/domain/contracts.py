@@ -16,6 +16,12 @@ RECORDS = [
     {'id':'RATE-BASE','kind':'rate','title':'北片全年商铺','supplier':'north-power','zone':'north','meter':['smart','basic'],
      'usage':['shop'],'season':'all','months':[[1,12]],'start':'2026-01-01','end':'2028-01-01','revision':1,
      'status':'open','charge':1000,'milli_cents':[90000,78000,66000],'notice':'电价函 00-C'},
+    {'id':'RATE-STABLE','kind':'rate','title':'北片取暖季稳价卡','supplier':'white-grid','zone':'north','meter':['smart'],
+     'usage':['home'],'season':'winter','months':[[10,3]],'start':'2026-10-01','end':'2027-04-01','revision':1,
+     'status':'open','charge':0,'yuan_per_kwh':['0.7000176','0.7000176','0.7000176'],'notice':'稳价函 12-S'},
+    {'id':'RATE-TOU','kind':'rate','title':'北片取暖季分时卡','supplier':'white-grid','zone':'north','meter':['smart'],
+     'usage':['home'],'season':'winter','months':[[10,3]],'start':'2026-10-01','end':'2027-04-01','revision':1,
+     'status':'open','charge':0,'yuan_per_kwh':['0.70','0.74','0.70'],'notice':'分时函 12-T'},
     {'id':'SUB-01','kind':'subscription','owner':'demo-viewer','rate':'RATE-W1','revision':4,'status':'watching'},
 ]
 Q = {'text':'取暖季','zone':'north','meter':'smart','usage':'home','day':'2026-12-09','kwh':[80,55,130]}

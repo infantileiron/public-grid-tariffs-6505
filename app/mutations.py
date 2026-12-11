@@ -1,12 +1,52 @@
 from app.domain import contracts
 from app.domain.contracts import COMMANDS
-from app.domain.workflow import apply
+from app.domain.workflow import apply, has_quotes
 from app.errors import BusinessError, Conflict
 from app.inventory import change_number, ingest, rows_at_head, snapshot_digest
-from app.jsoncodec import dump, object_value, text
+from app.jsoncodec import dump, integer, object_value, text
 from app.policies import get, stage
-from app.releases import publish, require_generation
+from app.releases import active, checked_snapshot, publish, require_generation
 from app.search import context_for, execute
+
+
+def _context_generation(db, command, request, expected, actor):
+    """Bind the tracking application to the live generation.
+
+    A quote taken before an unrelated change (another supplier's zone, say) is
+    still usable: the selected card is re-checked against current data and the
+    live generation is recorded. A changed trial bill on the selected card is a
+    hard conflict, so a stale quotation cannot register and leaves the shared
+    slot empty. A quote-less application keeps the strict generation check.
+    """
+    if command == "follow_rate" and has_quotes(request):
+        integer(expected, "expected_generation")
+        current = active(db)
+        if current is None:
+            raise BusinessError("Publish a catalog before applying operations")
+        if current["generation"] != expected and not _quotes_current(db, request, current, actor):
+            raise Conflict("Quotation changed after it was issued",
+                           details={"generation": current["generation"]})
+        return current["generation"], current
+    return expected, require_generation(db, expected)
+
+
+def _quotes_current(db, request, current, actor):
+    if not isinstance(request.get("eligibility"), dict):
+        return True  # let the domain return its eligibility error instead of a conflict
+    rows = [body for _, _, body in checked_snapshot(db, current)]
+    try:
+        result = execute(request["eligibility"], rows, get(db, current["revision"]),
+                         context_for(actor, current, request))
+    except BusinessError:
+        return True  # malformed conditions are reported by the domain, not as stale quotes
+    except (ValueError, TypeError, KeyError, OverflowError):
+        return True
+    item = next((row for row in result["items"] if row["id"] == request.get("rate")), None)
+    if item is None:
+        return False
+    return all(item[field] == request[candidate] for candidate, field in
+               (("regular_cents", "regular_cents"), ("常班试算", "regular_cents"),
+                ("shift_cents", "shift_cents"), ("移班试算", "shift_cents")) if candidate in request)
 
 
 def operate(db, actor, command, payload, expected):
@@ -20,7 +60,7 @@ def operate(db, actor, command, payload, expected):
     elif command not in viewer_commands:
         actor.require("edit")
     request = object_value(payload, "operation payload")
-    current = require_generation(db, expected)
+    expected, current = _context_generation(db, command, request, expected, actor)
     if current is None:
         raise BusinessError("Publish a catalog before applying operations")
     current_records = rows_at_head(db)

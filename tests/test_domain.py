@@ -39,11 +39,15 @@ class TariffTests(TestCase):
         self.assertEqual(evaluate(dict(Q,text='热期'),RECORDS,POLICY,C)['items'],[])
 
     def test_follow_revalidates_current_tariff_and_version(self):
-        payload={'watch':'SUB-02','rate':'RATE-W2','revision':2,'eligibility':Q}
+        card=next(row for row in evaluate(Q,RECORDS,POLICY,C)['items'] if row['id']=='RATE-W2')
+        payload={'watch':'SUB-02','rate':'RATE-W2','revision':2,'eligibility':Q,
+                 'regular_cents':card['regular_cents'],'shift_cents':card['shift_cents']}
         subscription=apply('follow_rate',payload,RECORDS,POLICY,C)
         self.assertEqual(subscription['response']['rate'],'RATE-W2')
         with self.assertRaisesRegex(ValueError,'条件不适用'):
             apply('follow_rate',dict(payload,revision=1),RECORDS,POLICY,C)
+        with self.assertRaisesRegex(ValueError,'常班试算'):
+            apply('follow_rate',dict(payload,regular_cents=1),RECORDS,POLICY,C)
 
     def test_stop_date_and_notice_must_be_valid_and_current(self):
         for bad in (dict(WITHDRAW,revision=3),dict(WITHDRAW,day='2028-01-01'),dict(WITHDRAW,notice='白桦公告 12-B')):

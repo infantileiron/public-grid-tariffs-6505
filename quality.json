@@ -114,7 +114,15 @@
         "tests/test_domain.py::TariffTests.test_aliases_only_match_relevant_season",
         "tests/test_domain.py::TariffTests.test_follow_revalidates_current_tariff_and_version",
         "tests/test_domain.py::TariffTests.test_stop_date_and_notice_must_be_valid_and_current",
-        "tests/test_domain.py::TariffTests.test_bad_calendar_dates_and_partial_loads_rejected"
+        "tests/test_domain.py::TariffTests.test_bad_calendar_dates_and_partial_loads_rejected",
+        "tests/test_tracking.py::QuoteTests.test_stable_card_quotes_both_shifts_at_the_same_cent",
+        "tests/test_tracking.py::QuoteTests.test_shift_field_reads_scalar_and_pair",
+        "tests/test_tracking.py::RecommendationTests.test_worst_case_bill_puts_the_shared_slot_card_first",
+        "tests/test_tracking.py::FollowTests.test_follow_registers_the_recommended_card_with_both_trials",
+        "tests/test_tracking.py::FollowTests.test_lost_receipt_retry_does_not_take_a_second_slot",
+        "tests/test_tracking.py::FollowTests.test_corrected_flat_price_rejects_the_old_quote_and_leaves_the_slot_empty",
+        "tests/test_tracking.py::FollowTests.test_unrelated_zone_change_keeps_the_original_generation_usable",
+        "tests/test_tracking.py::LatencyTests.test_four_clerks_eight_homes_meet_the_p95_target"
       ]
     }
   ],
@@ -154,6 +162,18 @@
     {
       "risk": "游标翻页期间的新变化打乱当前批次复核",
       "test": "tests/test_deltas.py::DeltaTests.test_page_bounds_do_not_move_with_new_writes"
+    },
+    {
+      "risk": "逐档用浮点四舍五入会把半分抹掉，询价与结算差一分",
+      "test": "tests/test_tracking.py::QuoteTests.test_stable_card_quotes_both_shifts_at_the_same_cent"
+    },
+    {
+      "risk": "移班后按旧单价登记，名额已被占用却与结算不符",
+      "test": "tests/test_tracking.py::FollowTests.test_corrected_flat_price_rejects_the_old_quote_and_leaves_the_slot_empty"
+    },
+    {
+      "risk": "回执丢失后重试重复占用共用名额",
+      "test": "tests/test_tracking.py::FollowTests.test_lost_receipt_retry_does_not_take_a_second_slot"
     }
   ]
 }
